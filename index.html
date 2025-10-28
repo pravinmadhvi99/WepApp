@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gradient CRUD App with Alerts</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: #fff;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      border-radius: 15px;
+      padding: 30px;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+      position: relative;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #ffea70;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    button {
+      background: #ffea70;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #333;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #fff;
+    }
+
+    .task-list {
+      list-style: none;
+      margin-top: 10px;
+    }
+
+    .task {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 15px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: 0.3s;
+    }
+
+    .task:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .task span {
+      flex: 1;
+      margin-right: 10px;
+      word-break: break-word;
+    }
+
+    .task button {
+      margin-left: 5px;
+      background: #ffcc70;
+      color: #333;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .task button:hover {
+      background: #ffe57f;
+    }
+
+    /* Alert Box */
+    .alert {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      opacity: 0;
+      transition: opacity 0.3s ease-in-out;
+      font-size: 0.9rem;
+    }
+
+    .alert.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 500px) {
+      form {
+        flex-direction: column;
+      }
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>🌟 Gradient CRUD App with Alerts</h1>
+
+    <!-- Alert Message -->
+    <div id="alertBox" class="alert"></div>
+
+    <!-- Input Form -->
+    <form id="taskForm">
+      <input type="text" id="taskInput" placeholder="Enter a task..." required>
+      <button type="submit">Add</button>
+    </form>
+
+    <!-- Task List -->
+    <ul id="taskList" class="task-list"></ul>
+  </div>
+
+  <script>
+    const taskForm = document.getElementById('taskForm');
+    const taskInput = document.getElementById('taskInput');
+    const taskList = document.getElementById('taskList');
+    const alertBox = document.getElementById('alertBox');
+
+    // ===== Helper: Show Alert =====
+    function showAlert(message, duration = 2000) {
+      alertBox.textContent = message;
+      alertBox.classList.add('show');
+      setTimeout(() => alertBox.classList.remove('show'), duration);
+    }
+
+    // ===== Local Storage Functions =====
+    function getTasks() {
+      return JSON.parse(localStorage.getItem('tasks')) || [];
+    }
+
+    function saveTasks(tasks) {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    // ===== Render Tasks =====
+    function renderTasks() {
+      const tasks = getTasks();
+      taskList.innerHTML = '';
+      tasks.forEach((task, index) => {
+        const li = document.createElement('li');
+        li.classList.add('task');
+        li.innerHTML = `
+          <span>${task}</span>
+          <div>
+            <button onclick="editTask(${index})">Edit</button>
+            <button onclick="deleteTask(${index})">Delete</button>
+          </div>
+        `;
+        taskList.appendChild(li);
+      });
+    }
+
+    // ===== Add Task =====
+    taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const task = taskInput.value.trim();
+      if (task === '') {
+        showAlert('⚠️ Please enter a task!');
+        return;
+      }
+      const tasks = getTasks();
+      tasks.push(task);
+      saveTasks(tasks);
+      renderTasks();
+      taskInput.value = '';
+      showAlert('✅ Task added successfully!');
+    });
+
+    // ===== Delete Task =====
+    function deleteTask(index) {
+      const tasks = getTasks();
+      const confirmDelete = confirm('Are you sure you want to delete this task?');
+      if (confirmDelete) {
+        tasks.splice(index, 1);
+        saveTasks(tasks);
+        renderTasks();
+        showAlert('🗑️ Task deleted!');
+      }
+    }
+
+    // ===== Edit Task =====
+    function editTask(index) {
+      const tasks = getTasks();
+      const newTask = prompt('Edit your task:', tasks[index]);
+      if (newTask !== null && newTask.trim() !== '') {
+        tasks[index] = newTask.trim();
+        saveTasks(tasks);
+        renderTasks();
+        showAlert('✏️ Task updated successfully!');
+      } else if (newTask !== null) {
+        showAlert('⚠️ Task cannot be empty!');
+      }
+    }
+
+    // Initialize
+    renderTasks();
+  </script>
+
+</body>
+</html>
